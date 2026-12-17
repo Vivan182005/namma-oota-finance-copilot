@@ -21,14 +21,19 @@ function normalizeOrigin(raw: string): string {
 }
 
 function getBaseUrl(req: NextRequest): string {
-  const envUrl =
-    process.env.NEXT_PUBLIC_BASE_URL ||
-    process.env.BASE_URL ||
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+  const candidates = [
+    process.env.NEXT_PUBLIC_BASE_URL,
+    process.env.BASE_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
       ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-      : "");
-  if (envUrl.trim()) {
-    return normalizeOrigin(envUrl);
+      : "",
+  ];
+  for (const raw of candidates) {
+    const normalized = raw ? normalizeOrigin(raw) : "";
+    // Ignore accidental Vercel dashboard URLs (https://vercel.com/<team>/<project>)
+    if (normalized && !/^https?:\/\/vercel\.com\//i.test(normalized)) {
+      return normalized;
+    }
   }
   const proto = req.headers.get("x-forwarded-proto") || "https";
   const host = req.headers.get("host") || "";
